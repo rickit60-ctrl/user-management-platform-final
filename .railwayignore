@@ -1,0 +1,25 @@
+# Railway ignore file
+*.pyc
+__pycache__/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.venv/
+venv/
+env/
+.git/
+.gitignore
+*.md
+!README.md
+!RAILWAY.md
+*.pdf
+data/
+uploads/
+logs/
+.DS_Store
+.pytest_cache/
+htmlcov/
+dist/
+build/
+*.egg-info/

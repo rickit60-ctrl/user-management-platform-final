@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Empleados{% endblock %}
+{% block content %}
+<div class="row mb-4">
+<div class="col-md-8">
+<h1><i class="bi bi-people me-2"></i> Empleados</h1>
+</div>
+<div class="col-md-4 text-end">
+<a href="{{ url_for('exportar_empleados_excel') }}" class="btn btn-success me-2">
+<i class="bi bi-file-excel me-2"></i> Exportar Excel
+</a>
+<a href="{{ url_for('empleado_nuevo') }}" class="btn btn-success">
+<i class="bi bi-person-plus me-2"></i> Nuevo Empleado
+</a>
+</div>
+</div>
+
+<div class="card">
+<div class="card-body p-0">
+{% if empleados %}
+<div class="table-responsive">
+<table class="table table-hover mb-0">
+<thead>
+<tr>
+<th>Cédula</th>
+<th>Nombre</th>
+<th>Departamento</th>
+<th>Puesto</th>
+<th>Estado</th>
+<th>Acciones</th>
+</tr>
+</thead>
+<tbody>
+{% for emp in empleados %}
+<tr>
+<td>{{ emp.cedula }}</td>
+<td><strong>{{ emp.nombre }} {{ emp.apellido }}</strong></td>
+<td>{{ emp.departamento }}</td>
+<td>{{ emp.puesto }}</td>
+<td>
+{% if emp.activo %}
+<span class="badge bg-success">Activo</span>
+{% else %}
+<span class="badge bg-secondary">Inactivo</span>
+{% endif %}
+</td>
+<td>
+<a href="{{ url_for('empleado_detalle', empleado_id=emp.id) }}" class="btn btn-sm btn-primary">
+<i class="bi bi-eye"></i>
+</a>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="text-center py-5">
+<p class="text-muted">No hay empleados registrados</p>
+</div>
+{% endif %}
+</div>
+</div>
+{% endblock %}

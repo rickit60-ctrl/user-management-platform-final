@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ['python310', 'postgresql']
+
+[phases.install]
+cmds = ['pip install -r requirements-prod.txt']
+
+[phases.build]
+cmds = ['echo "Build complete"']
+
+[start]
+cmd = 'python start.py'

@@ -1,0 +1,27 @@
+[Unit]
+Description=Sistema de Gestión de Usuarios - Gunicorn
+After=network.target
+
+[Service]
+Type=notify
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/user_management_platform
+Environment="PATH=/var/www/user_management_platform/venv/bin"
+ExecStart=/var/www/user_management_platform/venv/bin/gunicorn \
+          --workers 4 \
+          --bind 0.0.0.0:5000 \
+          --timeout 120 \
+          --access-logfile /var/log/user_management/access.log \
+          --error-logfile /var/log/user_management/error.log \
+          --log-level info \
+          app:app
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=5
+PrivateTmp=true
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

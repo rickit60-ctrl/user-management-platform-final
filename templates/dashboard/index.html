@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Sistema de Gestión de Usuarios{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 style="font-weight: 700;">
+            <i class="bi bi-speedometer2 me-2"></i> Dashboard
+        </h1>
+        <p class="text-muted">Bienvenido, {{ session.nombre_completo }} - Rol: {{ session.user_role }}</p>
+    </div>
+</div>
+
+<!-- Tarjetas de Estadísticas -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card bg-gradient-primary">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total Solicitudes</div>
+            <i class="bi bi-file-earmark-text stat-icon"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card bg-gradient-warning">
+            <div class="stat-value">{{ stats.por_estado.get('pendiente', 0) + stats.por_estado.get('aprobado_supervisor', 0) }}</div>
+            <div class="stat-label">Pendientes</div>
+            <i class="bi bi-hourglass-split stat-icon"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card bg-gradient-success">
+            <div class="stat-value">{{ stats.por_estado.get('cerrado', 0) }}</div>
+            <div class="stat-label">Completadas</div>
+            <i class="bi bi-check-circle stat-icon"></i>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card bg-gradient-accent">
+            <div class="stat-value">{{ stats.por_estado.get('aprobado_gerente', 0) + stats.por_estado.get('ejecutado', 0) }}</div>
+            <div class="stat-label">En Ejecución</div>
+            <i class="bi bi-gear stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Solicitudes que Requieren Acción -->
+    <div class="col-lg-8">
+        <div class="card animate-in">
+            <div class="card-header">
+                <span>
+                    <i class="bi bi-bell me-2"></i> Solicitudes que Requieren Acción
+                </span>
+                {% if session.user_role in ['RRHH', 'Supervisor', 'Administrador'] %}
+                <a href="{{ url_for('solicitud_nueva') }}" class="btn btn-sm btn-light">
+                    <i class="bi bi-plus-circle me-1"></i> Nueva Solicitud
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if solicitudes_accion %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Empleado</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Fecha</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for solicitud in solicitudes_accion %}
+                            <tr>
+                                <td><strong>#{{ solicitud.id }}</strong></td>
+                                <td>
+                                    <div>{{ solicitud.nombre_empleado }}</div>
+                                    <small class="text-muted">{{ solicitud.departamento }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ solicitud.tipo_accion }}</span>
+                                </td>
+                                <td>
+                                    {% if solicitud.estado == 'pendiente' %}
+                                        <span class="badge bg-warning">Pendiente</span>
+                                    {% elif solicitud.estado == 'aprobado_supervisor' %}
+                                        <span class="badge bg-info">Aprobado Supervisor</span>
+                                    {% elif solicitud.estado == 'aprobado_gerente' %}
+                                        <span class="badge bg-primary">Aprobado Gerente</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ solicitud.estado }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ solicitud.fecha_solicitud[:16] }}</small>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('solicitud_detalle', solicitud_id=solicitud.id) }}" 
+                                       class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-check-circle" style="font-size: 3rem; color: var(--success);"></i>
+                    <p class="mt-3 mb-0 text-muted">No hay solicitudes pendientes de acción</p>
+                </div>
+                {% endif %}
+            </div>
+            {% if solicitudes_accion %}
+            <div class="card-footer bg-light">
+                <a href="{{ url_for('solicitudes_lista') }}" class="btn btn-sm btn-outline-primary">
+                    Ver Todas las Solicitudes <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Actividad Reciente -->
+    <div class="col-lg-4">
+        <div class="card animate-in" style="animation-delay: 0.1s;">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i> Actividad Reciente
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for actividad in actividad_reciente %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ actividad.nombre_completo }}</strong>
+                                <span class="badge bg-secondary ms-1" style="font-size: 0.7rem;">{{ actividad.rol }}</span>
+                                <p class="mb-1 mt-1" style="font-size: 0.9rem;">{{ actividad.accion }}</p>
+                                {% if actividad.descripcion %}
+                                <small class="text-muted">{{ actividad.descripcion }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-clock me-1"></i>
+                            {{ actividad.fecha_hora[:16] }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Estadísticas por Tipo -->
+        <div class="card mt-4 animate-in" style="animation-delay: 0.2s;">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i> Por Tipo de Acción
+            </div>
+            <div class="card-body">
+                {% for tipo, cantidad in stats.por_tipo.items() %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-capitalize">{{ tipo }}</span>
+                    <span class="badge bg-primary">{{ cantidad }}</span>
+                </div>
+                {% endfor %}
+                {% if not stats.por_tipo %}
+                <p class="text-muted text-center mb-0">No hay datos disponibles</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones Rápidas según Rol -->
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i> Acciones Rápidas
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% if session.user_role in ['RRHH', 'Administrador'] %}
+                    <div class="col-md-3">
+                        <a href="{{ url_for('solicitud_nueva') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-plus-circle d-block" style="font-size: 2rem;"></i>
+                            <span class="d-block mt-2">Nueva Solicitud</span>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('empleado_nuevo') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-person-plus d-block" style="font-size: 2rem;"></i>
+                            <span class="d-block mt-2">Nuevo Empleado</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="col-md-3">
+                        <a href="{{ url_for('solicitudes_lista') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-list-ul d-block" style="font-size: 2rem;"></i>
+                            <span class="d-block mt-2">Ver Solicitudes</span>
+                        </a>
+                    </div>
+                    
+                    {% if session.user_role in ['Gerente', 'Administrador'] %}
+                    <div class="col-md-3">
+                        <a href="{{ url_for('reportes') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-graph-up d-block" style="font-size: 2rem;"></i>
+                            <span class="d-block mt-2">Reportes</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+{% block title %}Solicitud #{{ solicitud.id }}{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1><i class="bi bi-file-text me-2"></i> Solicitud #{{ solicitud.id }}</h1>
+        <p class="text-muted">Creada el {{ solicitud.fecha_solicitud[:16] }}</p>
+    </div>
+    <div class="col-md-4 text-end">
+        {% if solicitud.estado in ['cerrado', 'ejecutado'] %}
+        <a href="{{ url_for('solicitud_generar_pdf', solicitud_id=solicitud.id) }}" class="btn btn-danger">
+            <i class="bi bi-file-pdf me-2"></i> Descargar PDF
+        </a>
+        <button type="button" class="btn btn-primary" id="btnEnviarEmail" data-bs-toggle="modal" data-bs-target="#modalEnviarEmail">
+            <i class="bi bi-envelope-paper me-2"></i> Enviar por Correo
+        </button>
+        {% endif %}
+        <a href="{{ url_for('solicitudes_lista') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">Información de la Solicitud</div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Estado:</strong>
+                        {% if solicitud.estado == 'pendiente' %}
+                        <span class="badge bg-warning ms-2">Pendiente</span>
+                        {% elif solicitud.estado == 'aprobado_supervisor' %}
+                        <span class="badge bg-info ms-2">Aprobado por Supervisor</span>
+                        {% elif solicitud.estado == 'aprobado_gerente' %}
+                        <span class="badge bg-primary ms-2">Aprobado por Gerente</span>
+                        {% elif solicitud.estado == 'ejecutado' %}
+                        <span class="badge bg-secondary ms-2">Ejecutado</span>
+                        {% elif solicitud.estado == 'cerrado' %}
+                        <span class="badge bg-success ms-2">Cerrado</span>
+                        {% elif solicitud.estado == 'rechazado' %}
+                        <span class="badge bg-danger ms-2">Rechazado</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Prioridad:</strong>
+                        {% if solicitud.prioridad == 'alta' %}
+                        <span class="badge bg-danger ms-2">Alta</span>
+                        {% elif solicitud.prioridad == 'media' %}
+                        <span class="badge bg-warning ms-2">Media</span>
+                        {% else %}
+                        <span class="badge bg-secondary ms-2">Normal</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <hr>
+                <h6 class="mb-3">Empleado</h6>
+                <div class="row">
+                    <div class="col-md-6"><strong>Nombre:</strong> {{ solicitud.nombre_empleado }}</div>
+                    <div class="col-md-6"><strong>Cédula:</strong> {{ solicitud.cedula }}</div>
+                    <div class="col-md-6"><strong>Departamento:</strong> {{ solicitud.departamento }}</div>
+                    <div class="col-md-6"><strong>Puesto:</strong> {{ solicitud.puesto }}</div>
+                </div>
+                <hr>
+                <div><strong>Tipo de Acción:</strong> <span class="badge bg-info">{{ solicitud.tipo_accion }}</span></div>
+                <div class="mt-2"><strong>Solicitado por:</strong> {{ solicitud.solicitante }}</div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">Accesos Solicitados</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Acceso</th>
+                                <th>Detalle</th>
+                                <th>Aprobado</th>
+                                <th>Ejecutado</th>
+                                <th>Temporal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for acceso in accesos %}
+                            <tr>
+                                <td><strong>{{ tipos_acceso.get(acceso.tipo_acceso, acceso.tipo_acceso) }}</strong></td>
+                                <td>{{ acceso.detalle or '-' }}</td>
+                                <td>
+                                    {% if acceso.aprobado %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    {% else %}
+                                    <i class="bi bi-x-circle-fill text-danger"></i>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if acceso.ejecutado %}
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    {% else %}
+                                    <i class="bi bi-clock-fill text-warning"></i>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if acceso.temporal %}
+                                    <span class="badge bg-warning">Hasta {{ acceso.fecha_vencimiento }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Permanente</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        {% if session.user_role == 'Supervisor' and solicitud.estado == 'pendiente' %}
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-pencil-square me-2"></i> Aprobación de Supervisor
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('solicitud_aprobar_supervisor', solicitud_id=solicitud.id) }}">
+                    <h6 class="mb-3">Revisar Accesos:</h6>
+                    {% for acceso in accesos %}
+                    <div class="mb-3 p-3 border rounded">
+                        <strong>{{ tipos_acceso.get(acceso.tipo_acceso, acceso.tipo_acceso) }}</strong>
+                        <div class="btn-group btn-group-sm mt-2" role="group">
+                            <input type="radio" class="btn-check" name="acceso_{{ acceso.id }}" id="apr_{{ acceso.id }}" value="aprobar" checked>
+                            <label class="btn btn-outline-success" for="apr_{{ acceso.id }}">Aprobar</label>
+                            <input type="radio" class="btn-check" name="acceso_{{ acceso.id }}" id="rec_{{ acceso.id }}" value="rechazar">
+                            <label class="btn btn-outline-danger" for="rec_{{ acceso.id }}">Rechazar</label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div class="mb-3">
+                        <label class="form-label">Comentarios:</label>
+                        <textarea name="comentarios" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i> Aprobar y Enviar a Gerencia
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if session.user_role == 'Gerente' and solicitud.estado == 'aprobado_supervisor' %}
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-check-circle me-2"></i> Aprobación de Gerencia
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('solicitud_aprobar_gerente', solicitud_id=solicitud.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">Comentarios de Gerencia:</label>
+                        <textarea name="comentarios" class="form-control" rows="3" placeholder="Comentarios adicionales (opcional)"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i> Aprobar y Enviar a TI
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if session.user_role == 'Tecnologia' and solicitud.estado == 'aprobado_gerente' %}
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-gear me-2"></i> Ejecución de Accesos (TI)
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('solicitud_ejecutar', solicitud_id=solicitud.id) }}">
+                    <h6 class="mb-3">Marcar Accesos Ejecutados:</h6>
+                    {% for acceso in accesos %}
+                    {% if acceso.aprobado %}
+                    <div class="mb-3 p-3 border rounded">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="ejecutado_{{ acceso.id }}" id="ej_{{ acceso.id }}">
+                            <label class="form-check-label fw-bold" for="ej_{{ acceso.id }}">
+                                {{ tipos_acceso.get(acceso.tipo_acceso, acceso.tipo_acceso) }}
+                            </label>
+                        </div>
+                        <input type="text" name="notas_{{ acceso.id }}" class="form-control form-control-sm mt-2" placeholder="Notas técnicas (opcional)">
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    <div class="mb-3">
+                        <label class="form-label">Comentarios de TI:</label>
+                        <textarea name="comentarios" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i> Guardar Ejecución
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-lg-4">
+        {% if solicitud.comentarios_solicitante %}
+        <div class="card mb-4">
+            <div class="card-header">Comentarios del Solicitante</div>
+            <div class="card-body">{{ solicitud.comentarios_solicitante }}</div>
+        </div>
+        {% endif %}
+        
+        {% if solicitud.comentarios_supervisor %}
+        <div class="card mb-4">
+            <div class="card-header">Comentarios del Supervisor</div>
+            <div class="card-body">{{ solicitud.comentarios_supervisor }}</div>
+        </div>
+        {% endif %}
+        
+        {% if solicitud.comentarios_gerente %}
+        <div class="card mb-4">
+            <div class="card-header">Comentarios del Gerente</div>
+            <div class="card-body">{{ solicitud.comentarios_gerente }}</div>
+        </div>
+        {% endif %}
+        
+        <div class="card mb-4">
+            <div class="card-header">Historial de Cambios</div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for registro in bitacora %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ registro.nombre_completo }}</strong>
+                            <small class="text-muted">{{ registro.fecha_hora[:16] }}</small>
+                        </div>
+                        <small>{{ registro.accion }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- Modal Enviar PDF por Correo -->
+<div class="modal fade" id="modalEnviarEmail" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('solicitud_enviar_pdf', solicitud_id=solicitud.id) }}">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-envelope-paper me-2"></i> Enviar PDF por Correo
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Selecciona los destinatarios que recibirán el PDF de esta solicitud.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Destinatarios:</label>
+                        
+                        {% if empleado.email_personal %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="destinatarios" value="empleado" id="dest_empleado" checked>
+                            <label class="form-check-label" for="dest_empleado">
+                                <i class="bi bi-person-circle me-1"></i> Empleado: {{ empleado.email_personal }}
+                            </label>
+                        </div>
+                        {% else %}
+                        <div class="text-muted small">
+                            <i class="bi bi-exclamation-triangle me-1"></i> El empleado no tiene email registrado
+                        </div>
+                        {% endif %}
+                        
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="destinatarios" value="solicitante" id="dest_solicitante">
+                            <label class="form-check-label" for="dest_solicitante">
+                                <i class="bi bi-person-badge me-1"></i> Solicitante (RRHH)
+                            </label>
+                        </div>
+                        
+                        {% if solicitud.supervisor_aprobador_id %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="destinatarios" value="supervisor" id="dest_supervisor">
+                            <label class="form-check-label" for="dest_supervisor">
+                                <i class="bi bi-person-check me-1"></i> Supervisor
+                            </label>
+                        </div>
+                        {% endif %}
+                        
+                        {% if solicitud.gerente_aprobador_id %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="destinatarios" value="gerente" id="dest_gerente">
+                            <label class="form-check-label" for="dest_gerente">
+                                <i class="bi bi-briefcase me-1"></i> Gerente
+                            </label>
+                        </div>
+                        {% endif %}
+                        
+                        {% if solicitud.tecnologia_ejecutor_id %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="destinatarios" value="tecnologia" id="dest_tecnologia">
+                            <label class="form-check-label" for="dest_tecnologia">
+                                <i class="bi bi-gear me-1"></i> Tecnología
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email Adicional (opcional):</label>
+                        <input type="email" name="email_adicional" class="form-control" placeholder="ejemplo@correo.com">
+                        <small class="text-muted">Agrega otro email si es necesario</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de Notificación:</label>
+                        <select name="tipo_notificacion" class="form-select">
+                            <option value="creacion">Creación de Usuario</option>
+                            <option value="aprobacion">Aprobación</option>
+                            <option value="ejecucion">Ejecución</option>
+                            <option value="cierre">Cierre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i> Enviar Correo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Verificar configuración de email al cargar
+fetch('/email/config-status')
+    .then(response => response.json())
+    .then(data => {
+        if (!data.configured) {
+            const btnEmail = document.getElementById('btnEnviarEmail');
+            if (btnEmail) {
+                btnEmail.disabled = true;
+                btnEmail.title = 'SMTP no configurado';
+                btnEmail.innerHTML = '<i class="bi bi-envelope-slash me-2"></i> Email no configurado';
+            }
+        }
+    });
+</script>

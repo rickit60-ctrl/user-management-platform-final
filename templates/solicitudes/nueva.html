@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% block title %}Nueva Solicitud{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-plus-circle me-2"></i> Nueva Solicitud de Accesos</h1>
+    </div>
+</div>
+<form method="POST">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Datos del Empleado -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Datos del Empleado</span>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" name="modo_creacion" id="modo_nuevo" value="nuevo" checked onchange="toggleModoCreacion()">
+                            <label class="btn btn-outline-primary" for="modo_nuevo">
+                                <i class="bi bi-person-plus me-1"></i> Nuevo Empleado
+                            </label>
+                            <input type="radio" class="btn-check" name="modo_creacion" id="modo_existente" value="existente" onchange="toggleModoCreacion()">
+                            <label class="btn btn-outline-secondary" for="modo_existente">
+                                <i class="bi bi-search me-1"></i> Buscar Existente
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Formulario de Nuevo Empleado -->
+                    <div id="form_nuevo_empleado">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-credit-card me-1"></i> Código de Empleado
+                                </label>
+                                <input type="text" name="codigo_empleado" class="form-control" 
+                                       placeholder="Ej: 10106">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-card-text me-1"></i> Cédula *
+                                </label>
+                                <input type="text" name="cedula" id="cedula_nuevo" class="form-control" 
+                                       placeholder="Ej: 001-1234567-8" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-person me-1"></i> Nombres *
+                                </label>
+                                <input type="text" name="nombre" id="nombre_nuevo" class="form-control" 
+                                       placeholder="Ej: Mayber" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-person me-1"></i> Apellidos *
+                                </label>
+                                <input type="text" name="apellido" id="apellido_nuevo" class="form-control" 
+                                       placeholder="Ej: Gasparan" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-briefcase me-1"></i> Posición/Puesto *
+                                </label>
+                                <input type="text" name="puesto" id="puesto_nuevo" class="form-control" 
+                                       placeholder="Ej: Técnico de Inventario" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-building me-1"></i> Departamento *
+                                </label>
+                                <input type="text" name="departamento" id="depto_nuevo" class="form-control" 
+                                       placeholder="Ej: TI Servicio" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-envelope me-1"></i> Email Personal
+                                </label>
+                                <input type="email" name="email_personal" class="form-control" 
+                                       placeholder="ejemplo@correo.com">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-telephone me-1"></i> Teléfono
+                                </label>
+                                <input type="text" name="telefono" class="form-control" 
+                                       placeholder="809-123-4567">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-calendar me-1"></i> Fecha de Ingreso *
+                                </label>
+                                <input type="date" name="fecha_ingreso" id="fecha_nuevo" class="form-control" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-person-badge me-1"></i> Supervisor
+                                </label>
+                                <select name="supervisor_id" class="form-select">
+                                    <option value="">-- Sin supervisor asignado --</option>
+                                    {% for sup in supervisores %}
+                                    <option value="{{ sup.id }}">{{ sup.nombre_completo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Selector de Empleado Existente -->
+                    <div id="form_empleado_existente" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label">Seleccionar Empleado Existente *</label>
+                            <select name="empleado_id" id="empleado_existente_select" class="form-select">
+                                <option value="">-- Seleccione un empleado --</option>
+                                {% for emp in empleados %}
+                                <option value="{{ emp.id }}">
+                                    {{ emp.nombre }} {{ emp.apellido }} - {{ emp.cedula }} ({{ emp.departamento }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tipo de Acción -->
+            <div class="card mb-4">
+                <div class="card-header">Tipo de Solicitud</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tipo de Acción *</label>
+                            <select name="tipo_accion" class="form-select" required>
+                                <option value="creacion">Creación de Usuario</option>
+                                <option value="modificacion">Modificación de Accesos</option>
+                                <option value="desactivacion">Desactivación de Usuario</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Prioridad</label>
+                            <select name="prioridad" class="form-select">
+                                <option value="normal">Normal</option>
+                                <option value="media">Media</option>
+                                <option value="alta">Alta</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Accesos Solicitados -->
+            <div class="card mb-4">
+                <div class="card-header">Accesos Solicitados</div>
+                <div class="card-body">
+                    {% for key, nombre in tipos_acceso.items() %}
+                    <div class="form-check mb-3 p-3 border rounded">
+                        <input class="form-check-input" type="checkbox" name="accesos[]" value="{{ key }}" id="acc_{{ key }}">
+                        <label class="form-check-label fw-bold" for="acc_{{ key }}">{{ nombre }}</label>
+                        <input type="text" name="detalle_{{ key }}" class="form-control form-control-sm mt-2" placeholder="Detalles adicionales (opcional)">
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="temporal_{{ key }}" id="temp_{{ key }}">
+                                    <label class="form-check-label" for="temp_{{ key }}">Acceso Temporal</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="date" name="vencimiento_{{ key }}" class="form-control form-control-sm" placeholder="Fecha vencimiento">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">Comentarios y Observaciones</div>
+                <div class="card-body">
+                    <textarea name="comentarios" class="form-control" rows="8" placeholder="Ingrese comentarios adicionales sobre la solicitud..."></textarea>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <button type="submit" class="btn btn-success w-100 py-3">
+                        <i class="bi bi-check-circle me-2"></i> Crear Solicitud
+                    </button>
+                    <a href="{{ url_for('solicitudes_lista') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="bi bi-x-circle me-2"></i> Cancelar
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Ayuda Visual -->
+            <div class="card mt-4 bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3">
+                        <i class="bi bi-info-circle me-2"></i> Instrucciones
+                    </h6>
+                    <ol class="mb-0" style="font-size: 0.9rem;">
+                        <li>Complete los datos del empleado</li>
+                        <li>Seleccione el tipo de acción</li>
+                        <li>Marque los accesos necesarios</li>
+                        <li>Agregue comentarios si es necesario</li>
+                        <li>Cree la solicitud</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+function toggleModoCreacion() {
+    const modoNuevo = document.getElementById('modo_nuevo').checked;
+    const formNuevo = document.getElementById('form_nuevo_empleado');
+    const formExistente = document.getElementById('form_empleado_existente');
+    
+    if (modoNuevo) {
+        formNuevo.style.display = 'block';
+        formExistente.style.display = 'none';
+        
+        // Hacer campos requeridos
+        document.getElementById('cedula_nuevo').required = true;
+        document.getElementById('nombre_nuevo').required = true;
+        document.getElementById('apellido_nuevo').required = true;
+        document.getElementById('puesto_nuevo').required = true;
+        document.getElementById('depto_nuevo').required = true;
+        document.getElementById('fecha_nuevo').required = true;
+        
+        // Remover requerido del select
+        document.getElementById('empleado_existente_select').required = false;
+    } else {
+        formNuevo.style.display = 'none';
+        formExistente.style.display = 'block';
+        
+        // Remover requeridos del formulario nuevo
+        document.getElementById('cedula_nuevo').required = false;
+        document.getElementById('nombre_nuevo').required = false;
+        document.getElementById('apellido_nuevo').required = false;
+        document.getElementById('puesto_nuevo').required = false;
+        document.getElementById('depto_nuevo').required = false;
+        document.getElementById('fecha_nuevo').required = false;
+        
+        // Hacer select requerido
+        document.getElementById('empleado_existente_select').required = true;
+    }
+}
+
+// Establecer fecha actual por defecto
+document.addEventListener('DOMContentLoaded', function() {
+    const hoy = new Date().toISOString().split('T')[0];
+    document.getElementById('fecha_nuevo').value = hoy;
+});
+</script>
+
+<style>
+.form-check {
+    transition: all 0.3s ease;
+}
+
+.form-check:hover {
+    background-color: #f8f9fa;
+    transform: translateX(5px);
+}
+
+.form-check-input:checked ~ .form-check-label {
+    color: var(--accent);
+}
+</style>
+{% endblock %}

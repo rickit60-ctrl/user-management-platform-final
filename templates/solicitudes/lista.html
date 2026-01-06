@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Solicitudes - Sistema de Gestión de Usuarios{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 style="font-weight: 700;">
+            <i class="bi bi-file-earmark-text me-2"></i> Solicitudes
+        </h1>
+        <p class="text-muted">Gestión de solicitudes de accesos de usuarios</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('exportar_solicitudes_excel') }}" class="btn btn-success me-2">
+            <i class="bi bi-file-excel me-2"></i> Exportar Excel
+        </a>
+        {% if session.user_role in ['RRHH', 'Supervisor', 'Administrador'] %}
+        <a href="{{ url_for('solicitud_nueva') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i> Nueva Solicitud
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="btn-group" role="group">
+                    <a href="{{ url_for('solicitudes_lista') }}" 
+                       class="btn btn-outline-primary {% if not estado_filtro %}active{% endif %}">
+                        Todas
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='pendiente') }}" 
+                       class="btn btn-outline-warning {% if estado_filtro == 'pendiente' %}active{% endif %}">
+                        Pendientes
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='aprobado_supervisor') }}" 
+                       class="btn btn-outline-info {% if estado_filtro == 'aprobado_supervisor' %}active{% endif %}">
+                        Aprob. Supervisor
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='aprobado_gerente') }}" 
+                       class="btn btn-outline-primary {% if estado_filtro == 'aprobado_gerente' %}active{% endif %}">
+                        Aprob. Gerente
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='ejecutado') }}" 
+                       class="btn btn-outline-secondary {% if estado_filtro == 'ejecutado' %}active{% endif %}">
+                        Ejecutadas
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='cerrado') }}" 
+                       class="btn btn-outline-success {% if estado_filtro == 'cerrado' %}active{% endif %}">
+                        Cerradas
+                    </a>
+                    <a href="{{ url_for('solicitudes_lista', estado='rechazado') }}" 
+                       class="btn btn-outline-danger {% if estado_filtro == 'rechazado' %}active{% endif %}">
+                        Rechazadas
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Solicitudes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-0">
+                {% if solicitudes %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Empleado</th>
+                                <th>Departamento</th>
+                                <th>Tipo de Acción</th>
+                                <th>Estado</th>
+                                <th>Solicitante</th>
+                                <th>Fecha</th>
+                                <th>Prioridad</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for solicitud in solicitudes %}
+                            <tr>
+                                <td><strong>#{{ solicitud.id }}</strong></td>
+                                <td>
+                                    <div style="font-weight: 600;">{{ solicitud.nombre_empleado }}</div>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ solicitud.departamento }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info text-white">{{ solicitud.tipo_accion }}</span>
+                                </td>
+                                <td>
+                                    {% if solicitud.estado == 'pendiente' %}
+                                        <span class="badge bg-warning">Pendiente</span>
+                                    {% elif solicitud.estado == 'aprobado_supervisor' %}
+                                        <span class="badge bg-info">Aprob. Supervisor</span>
+                                    {% elif solicitud.estado == 'aprobado_gerente' %}
+                                        <span class="badge bg-primary">Aprob. Gerente</span>
+                                    {% elif solicitud.estado == 'ejecutado' %}
+                                        <span class="badge bg-secondary">Ejecutado</span>
+                                    {% elif solicitud.estado == 'cerrado' %}
+                                        <span class="badge bg-success">Cerrado</span>
+                                    {% elif solicitud.estado == 'rechazado' %}
+                                        <span class="badge bg-danger">Rechazado</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ solicitud.estado }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ solicitud.solicitante }}</small>
+                                </td>
+                                <td>
+                                    <small>{{ solicitud.fecha_solicitud[:10] }}</small>
+                                </td>
+                                <td>
+                                    {% if solicitud.prioridad == 'alta' %}
+                                        <span class="badge bg-danger">Alta</span>
+                                    {% elif solicitud.prioridad == 'media' %}
+                                        <span class="badge bg-warning">Media</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Normal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('solicitud_detalle', solicitud_id=solicitud.id) }}" 
+                                           class="btn btn-primary" title="Ver Detalle">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        {% if solicitud.estado in ['cerrado', 'ejecutado'] %}
+                                        <a href="{{ url_for('solicitud_generar_pdf', solicitud_id=solicitud.id) }}" 
+                                           class="btn btn-danger" title="Descargar PDF">
+                                            <i class="bi bi-file-pdf"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: var(--text-secondary);"></i>
+                    <p class="mt-3 mb-0 text-muted">No se encontraron solicitudes</p>
+                    {% if session.user_role in ['RRHH', 'Supervisor', 'Administrador'] %}
+                    <a href="{{ url_for('solicitud_nueva') }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-plus-circle me-2"></i> Crear Primera Solicitud
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

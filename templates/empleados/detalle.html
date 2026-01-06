@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ empleado.nombre }} {{ empleado.apellido }}{% endblock %}
+{% block content %}
+<div class="row mb-4"><div class="col-md-8"><h1><i class="bi bi-person me-2"></i> {{ empleado.nombre }} {{ empleado.apellido }}</h1>
+<p class="text-muted">Cédula: {{ empleado.cedula }}</p></div>
+<div class="col-md-4 text-end"><a href="{{ url_for('empleado_editar', empleado_id=empleado.id) }}" class="btn btn-primary"><i class="bi bi-pencil me-2"></i> Editar</a>
+<a href="{{ url_for('empleados_lista') }}" class="btn btn-outline-secondary">Volver</a></div></div>
+<div class="row g-4"><div class="col-lg-6"><div class="card"><div class="card-header">Información Personal</div>
+<div class="card-body"><div class="row"><div class="col-md-6 mb-3"><strong>Nombre:</strong><p>{{ empleado.nombre }} {{ empleado.apellido }}</p></div>
+<div class="col-md-6 mb-3"><strong>Cédula:</strong><p>{{ empleado.cedula }}</p></div>
+<div class="col-md-6 mb-3"><strong>Email:</strong><p>{{ empleado.email_personal or 'N/A' }}</p></div>
+<div class="col-md-6 mb-3"><strong>Teléfono:</strong><p>{{ empleado.telefono or 'N/A' }}</p></div></div></div></div>
+<div class="card mt-4"><div class="card-header">Información Laboral</div><div class="card-body">
+<div class="mb-2"><strong>Departamento:</strong> {{ empleado.departamento }}</div>
+<div class="mb-2"><strong>Puesto:</strong> {{ empleado.puesto }}</div>
+<div class="mb-2"><strong>Fecha Ingreso:</strong> {{ empleado.fecha_ingreso }}</div>
+<div class="mb-2"><strong>Supervisor:</strong> {{ empleado.supervisor_nombre or 'N/A' }}</div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Historial de Solicitudes</div><div class="card-body">
+{% if historial %}<div class="list-group">{% for sol in historial %}<div class="list-group-item">
+<div class="d-flex justify-content-between"><strong>Solicitud #{{ sol.id }}</strong><span class="badge bg-info">{{ sol.tipo_accion }}</span></div>
+<small class="text-muted">{{ sol.fecha_solicitud[:10] }}</small></div>{% endfor %}</div>
+{% else %}<p class="text-muted text-center">No hay solicitudes registradas</p>{% endif %}
+</div></div></div></div>
+{% endblock %}

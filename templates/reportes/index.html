@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-graph-up me-2"></i> Reportes y Estadísticas</h1>
+        <p class="text-muted">Análisis y exportación de datos del sistema</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Estadísticas Generales -->
+    <div class="col-md-4">
+        <a href="{{ url_for('reportes_estadisticas') }}" class="text-decoration-none">
+            <div class="card text-center h-100 hover-card">
+                <div class="card-body">
+                    <i class="bi bi-bar-chart" style="font-size: 3rem; color: var(--accent);"></i>
+                    <h5 class="mt-3">Estadísticas Generales</h5>
+                    <p class="text-muted">Métricas y análisis de solicitudes</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <!-- Bitácora de Auditoría -->
+    <div class="col-md-4">
+        <a href="{{ url_for('reportes_bitacora') }}" class="text-decoration-none">
+            <div class="card text-center h-100 hover-card">
+                <div class="card-body">
+                    <i class="bi bi-clock-history" style="font-size: 3rem; color: var(--success);"></i>
+                    <h5 class="mt-3">Bitácora de Auditoría</h5>
+                    <p class="text-muted">Historial completo de acciones</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <!-- Exportar Datos -->
+    <div class="col-md-4">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-download" style="font-size: 3rem; color: var(--warning);"></i>
+                <h5 class="mt-3">Exportar Datos</h5>
+                <p class="text-muted">Descargar reportes en Excel</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sección de Exportación -->
+<div class="row g-4 mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-gradient-warning text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-excel me-2"></i> Exportar a Excel
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- Exportar Solicitudes -->
+                    <div class="col-md-4">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <i class="bi bi-file-earmark-text" style="font-size: 2.5rem; color: var(--primary);"></i>
+                                <h6 class="mt-3 mb-3">Solicitudes</h6>
+                                <p class="text-muted small">Exporta todas las solicitudes con su estado, fechas y detalles</p>
+                                <a href="{{ url_for('reportes_exportar_solicitudes') }}" class="btn btn-primary w-100">
+                                    <i class="bi bi-download me-2"></i> Descargar Excel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Exportar Empleados -->
+                    <div class="col-md-4">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <i class="bi bi-people" style="font-size: 2.5rem; color: var(--success);"></i>
+                                <h6 class="mt-3 mb-3">Empleados</h6>
+                                <p class="text-muted small">Exporta el listado completo de empleados y su información</p>
+                                <a href="{{ url_for('reportes_exportar_empleados') }}" class="btn btn-success w-100">
+                                    <i class="bi bi-download me-2"></i> Descargar Excel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Exportar Bitácora -->
+                    {% if session.user_role == 'Administrador' %}
+                    <div class="col-md-4">
+                        <div class="card border-warning">
+                            <div class="card-body text-center">
+                                <i class="bi bi-shield-lock" style="font-size: 2.5rem; color: var(--warning);"></i>
+                                <h6 class="mt-3 mb-3">Bitácora de Auditoría</h6>
+                                <p class="text-muted small">Exporta el historial completo de acciones del sistema</p>
+                                <a href="{{ url_for('reportes_exportar_bitacora') }}" class="btn btn-warning w-100">
+                                    <i class="bi bi-download me-2"></i> Descargar Excel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Información adicional -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle me-2"></i> Información sobre Exportaciones</h6>
+                <ul class="mb-0">
+                    <li>Los archivos Excel se generan con formato profesional incluyendo encabezados y datos organizados</li>
+                    <li>Las exportaciones incluyen todos los datos disponibles según tu rol de usuario</li>
+                    <li>Los archivos se nombran automáticamente con la fecha y hora de generación</li>
+                    <li>Compatible con Microsoft Excel, Google Sheets y LibreOffice Calc</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hover-card {
+    transition: all 0.3s ease;
+}
+
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+</style>
+{% endblock %}
